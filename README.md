@@ -104,3 +104,13 @@ MTP benchmark now compares cached greedy versus cached draft decoding with warmu
 [Student](https://github.com/xulytiengviet/Student), [Tokenizer](https://github.com/xulytiengviet/Tokenizer), [trit-engine](https://github.com/xulytiengviet/trit-engine), [Vcorplus](https://github.com/xulytiengviet/Vcorplus), [B27](https://github.com/xulytiengviet/B27). Hiện tích hợp mã converter B27; các dự án khác là điểm kết nối tương lai, chưa liên kết runtime. Cần kiểm tra giấy phép dữ liệu và mã bên thứ ba trước phân phối.
 
 Giai đoạn tiếp theo: corpus pretraining, checkpoint/resume, independent evaluation, on-policy preference feedback, cross-tokenizer alignment, SIMD/native full runtime, model cards.
+
+## Unified CVNSS4.0 ecosystem — contract v1
+
+CVNSS4.0 là DNA ngôn ngữ; Base27 và Trit là nền tảng toán học; TinyKk là lõi trí tuệ cấu trúc; ViNano là nhà máy huấn luyện và chưng cất mô hình sinh; KiFa là cơ chế suy luận; Vcorplus là nền tảng dữ liệu; KokaKola là hướng phát triển compiler và native execution.
+
+**Vai trò của kho này:** Nhà máy huấn luyện và chưng cất mô hình sinh. Tái sử dụng adapter feature ABI 2 và Vcorplus đã khóa; giữ nguyên tokenizer, VNN1, native ABI và checkpoint hiện hữu. Không tự động chuyển trọng số TinyKk.
+
+[Hợp đồng máy đọc v1.0.0 (immutable revision)](https://github.com/xulytiengviet/TinyKk/blob/322d3dea0b97df5a0da448cdecf4a9a5ebca7b6c/specs/unified-ecosystem.v1.json) · [Registry hiện hành](https://github.com/xulytiengviet/TinyKk/blob/main/specs/unified-ecosystem.v1.json) · [Verifier](https://github.com/xulytiengviet/TinyKk/blob/main/scripts/verify_unified_ecosystem.py).
+
+Trao đổi nguyên văn CQN/UTF-8 và feature IDs có fingerprint; token IDs, trọng số, model ABI, wire formats và native ABI vẫn độc lập. Các pin và giấy phép hiện hữu giữ nguyên. Hợp đồng kiến trúc không phải bằng chứng CI, huấn luyện, hiệu năng hay tương thích runtime hoàn chỉnh.
