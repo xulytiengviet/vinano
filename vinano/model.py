@@ -38,7 +38,7 @@ class Block(nn.Module):
 class Nano(nn.Module):
     def __init__(self,tok,preset="nano10",context=256):
         super().__init__()
-        if preset not in PRESETS or not 16<=context<=1024:
+        if preset not in PRESETS or type(context) is not int or not 16<=context<=1024:
             raise ValueError("Invalid model configuration")
         d,l,h=PRESETS[preset]
         self.preset,self.context=preset,context
@@ -56,7 +56,7 @@ class Nano(nn.Module):
         if isinstance(m,(nn.Linear,nn.Embedding)):
             nn.init.normal_(m.weight,std=0.02)
     def forward(self,ids):
-        if ids.ndim!=2 or ids.shape[1]>self.context:
+        if ids.ndim!=2 or not 1<=ids.shape[1]<=self.context or ids.dtype!=torch.long:
             raise ValueError("Invalid sequence length")
         x=self.tok(ids)+self.pos(torch.arange(ids.shape[1],device=ids.device))+self.code(self.groups[ids])
         return F.linear(self.norm(self.layers(x)),self.tok.weight)

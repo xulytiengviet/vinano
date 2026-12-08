@@ -1,4 +1,4 @@
-# ViNano v0.1 — Vietnamese Nano Distillation SDK
+# ViNano v0.1.1 — Vietnamese Nano Distillation SDK
 
 Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
 
@@ -33,7 +33,7 @@ Nếu đã cài PyTorch CUDA phù hợp thì dùng --device cuda. Không cần m
 - Tokenizer tối đa 4096 token, giữ nguyên Unicode gốc qua byte fallback, phân biệt các surface collision; CVNSS4.0 + Base27 rolling group cung cấp shared embedding feature, không đánh đồng mã CVNSS với từ gốc.
 - CVNSS converter được tái sử dụng nguyên blob 1d9d336bf19d8aa59807761cf02f99f35718748e từ xulytiengviet/B27; người dùng cung cấp bản trùng blob. 
 - QAT absmean per-row, STE; 5 balanced trits/byte (1.6 bit/trọng số linear) + FP32 scale. Embedding, norm, position lưu FP32.
-- VNN1 NPZ không pickle; chỉ nạp model đáng tin cậy. Runtime giải nén thành FP32 trên CPU; chưa có native packed matmul, không tương thích định dạng GGUF/BitNet.
+- VNN1 revision 1 NPZ không pickle, giới hạn archive và xác minh SHA-256 từng tensor (không phải chữ ký số); chỉ nạp model đáng tin cậy. Runtime giải nén thành FP32 trên CPU; chưa có native packed matmul, không tương thích định dạng GGUF/BitNet.
 - Teacher API chỉ học câu trả lời cuối cùng (sequence-level SFT). Không nhận logit đầy đủ, không giả mạo KL/OPD/RL. Không huấn luyện trên API có điều khoản cấm.
 - NLL holdout chia theo prompt, không phải benchmark độc lập; không có pretrained checkpoint, không tuyên bố chất lượng.
 
@@ -43,6 +43,15 @@ Nếu đã cài PyTorch CUDA phù hợp thì dùng --device cuda. Không cần m
     vinano chat --model models/smoke.vnn --prompt "Xin chào" --max-new 8
 
 Đây chỉ là dữ liệu tự viết để kiểm tra pipeline; không dùng để đánh giá chất lượng. Khi cần Student thật, hãy dùng corpus/prompt đủ lớn, preset nano10/nano30/nano50 và đánh giá độc lập.
+
+## Kiểm tra ngân sách thiết bị và benchmark
+
+    vinano estimate --preset nano50 --flash-kib 8192 --ram-kib 1024
+    vinano benchmark --model models/smoke.vnn --prompt "Xin chào" --repeats 5 --threads 1
+
+estimate chỉ là cận dưới; không chứng nhận phần cứng. benchmark đo latency CPU thực tế, không suy diễn energy, accuracy hoặc SRAM. VNN1 revision 1 yêu cầu checksum; file 0.1.0 không có checksum chỉ nạp qua Python load(path, allow_legacy=True), với nguồn tin cậy. Không tái lượng tử hóa file đã nạp. API max_calls là giới hạn mỗi lần chạy; không phải tổng ngân sách tài khoản. Nếu tiến trình bị kill, kiểm tra dữ liệu và không còn writer trước khi xóa lock.
+
+Xem [CORE contract](docs/CORE.md) và [Edge acceptance](docs/EDGE.md).
 
 ## Test
 

@@ -19,10 +19,14 @@ def base27_group(code):
 
 class Tokenizer:
     def __init__(self, words, codes):
-        if len(words) != len(codes) or len(set(words)) != len(words) or len(words)>3836:
+        if not isinstance(words,list) or not isinstance(codes,list) or len(words) != len(codes) or len(words)>3836:
             raise ValueError("Invalid vocabulary")
-        if not all(isinstance(w,str) and w for w in words+codes):
+        if not all(isinstance(w,str) and 0<len(w)<=256 for w in words+codes):
             raise ValueError("Invalid token")
+        if len(set(words)) != len(words) or any(not w.isalpha() for w in words):
+            raise ValueError("Invalid vocabulary surface")
+        for w in words+codes:
+            w.encode("utf-8",errors="strict")
         self.words, self.codes = list(words), list(codes)
         self.ids = {w: i+OFFSET for i,w in enumerate(words)}
         self.groups = [0]*OFFSET + [base27_group(c) for c in codes]
@@ -31,7 +35,7 @@ class Tokenizer:
     def build(cls, texts, limit=4096):
         if not OFFSET <= limit <= 4096:
             raise ValueError("Vocabulary limit must be 260..4096")
-        counter = collections.Counter(p for text in texts for p in PIECES.findall(text) if p.isalpha())
+        counter = collections.Counter(p for text in texts for p in PIECES.findall(text) if p.isalpha() and len(p)<=256)
         words = sorted(counter, key=lambda p: (-counter[p],p))[:limit-OFFSET]
         out = subprocess.run(["node", str(pathlib.Path(__file__).with_name("bridge.cjs"))],
             input=json.dumps(words, ensure_ascii=False), encoding="utf-8",
@@ -50,7 +54,22 @@ class Tokenizer:
                 result.extend(4+b for b in p.encode("utf-8"))
         return result
 
-    def decode(self, ids):
+    def bounded(self, text, limit, suffix=False):
+        """Truncate without splitting a UTF-8 code point."""
+        if limit<0: raise ValueError("Negative token budget")
+        ids=self.encode(text)
+        if len(ids)<=limit: return ids
+        ids=(ids[-limit:] if suffix else ids[:limit]) if limit else []
+        while ids:
+            try:
+                self.decode(ids,errors="strict")
+                break
+            except UnicodeDecodeError:
+                if suffix: ids=ids[1:]
+                else: ids=ids[:-1]
+        return ids
+
+    def decode(self, ids, errors="replace"):
         out=bytearray()
         for t in ids:
             if 4 <= t < OFFSET:
@@ -59,7 +78,7 @@ class Tokenizer:
                 out.extend(self.words[t-OFFSET].encode("utf-8"))
             elif t not in (PAD,BOS,EOS,SEP):
                 raise ValueError("Invalid token ID")
-        return out.decode("utf-8", errors="replace")
+        return out.decode("utf-8", errors=errors)
 
     def to_dict(self):
         return {"words":self.words,"codes":self.codes}

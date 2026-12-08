@@ -12,6 +12,20 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 def collect(config,prompts,output):
+    """Single writer; max_calls is a per-invocation budget."""
+    if config.get("distillation_authorized") is not True: raise ValueError("Teacher authorization required")
+    output=pathlib.Path(output)
+    if pathlib.Path(prompts).resolve()==output.resolve(): raise ValueError("Output would overwrite prompts")
+    output.parent.mkdir(parents=True,exist_ok=True)
+    lock=output.with_name(output.name+".lock")
+    with lock.open("x"):
+        pass
+    try:
+        return _collect(config,prompts,output)
+    finally:
+        lock.unlink(missing_ok=True)
+
+def _collect(config,prompts,output):
     if config.get("distillation_authorized") is not True:
         raise ValueError("Confirm teacher license/terms permit distillation in config")
     key=os.environ.get(config.get("api_key_env","VINANO_API_KEY"))
@@ -32,7 +46,10 @@ def collect(config,prompts,output):
     if output.exists():
         for line in output.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                seen.add(json.loads(line)["prompt"])
+                r=json.loads(line)
+                if r.get("source")!=base or r.get("requested_model",r.get("teacher"))!=config["model"]:
+                    raise ValueError("Existing dataset belongs to another Teacher; use a new output file")
+                seen.add(r["prompt"])
     opener=urllib.request.build_opener(NoRedirect())
     calls=0
     with output.open("a",encoding="utf-8") as f:
@@ -59,7 +76,8 @@ def collect(config,prompts,output):
             if choice.get("finish_reason")!="stop" or not isinstance(a,str) or not a.strip():
                 raise ValueError("Teacher returned incomplete/empty answer")
             f.write(json.dumps({"prompt":p,"answer":a,"teacher":r.get("model",config["model"]),
-                "source":base,"id":hashlib.sha256(p.encode()).hexdigest()},ensure_ascii=False)+"\n")
+                "source":base,"requested_model":config["model"],"id":hashlib.sha256(p.encode()).hexdigest()},ensure_ascii=False)+"\n")
             f.flush()
+            os.fsync(f.fileno())
             seen.add(p)
     return calls

@@ -6,12 +6,14 @@ from .teacher import collect
 from .train import fit
 from .bundle import load
 from .tokenizer import BOS,SEP,EOS,PAD
+from .resources import estimate, benchmark
 
 @torch.inference_mode()
 def generate(model,tok,prompt,max_new=64):
-    ids=[BOS]+tok.encode(prompt)[-(model.context//2):]+[SEP]
+    if not 1<=max_new<=2048: raise ValueError("Invalid generation budget")
+    ids=[BOS]+tok.bounded(prompt,model.context//2,suffix=True)+[SEP]
     result=[]
-    for _ in range(max_new):
+    for _ in range(min(max_new,model.context-len(ids)+1)):
         logits=model(torch.tensor([ids[-model.context:]]))[0,-1].clone()
         logits[[BOS,SEP,PAD]]=float("-inf")
         n=int(logits.argmax())
@@ -30,8 +32,14 @@ def main():
             training_args(a)
     a=s.add_parser("train"); a.add_argument("--data",required=True); a.add_argument("--out",required=True); training_args(a)
     a=s.add_parser("chat"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--max-new",type=int,default=64)
+    a=s.add_parser("estimate"); a.add_argument("--preset",choices=["nano10","nano30","nano50","smoke"],default="nano10"); a.add_argument("--vocab",type=int,default=4096); a.add_argument("--context",type=int,default=256); a.add_argument("--flash-kib",type=int); a.add_argument("--ram-kib",type=int)
+    a=s.add_parser("benchmark"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--repeats",type=int,default=5); a.add_argument("--max-new",type=int,default=16); a.add_argument("--threads",type=int,default=1)
     args=p.parse_args()
-    if args.cmd=="init":
+    if args.cmd=="estimate":
+        print(json.dumps(estimate(args.preset,args.vocab,args.context,args.flash_kib,args.ram_kib),indent=2))
+    elif args.cmd=="benchmark":
+        print(json.dumps(benchmark(args.model,args.prompt,args.repeats,args.max_new,args.threads,generate),indent=2))
+    elif args.cmd=="init":
         with pathlib.Path(args.config).open("x",encoding="utf-8") as f:
             json.dump({"base_url":"https://YOUR-AUTHORIZED-TEACHER/v1","model":"YOUR-MODEL","api_key_env":"VINANO_API_KEY","distillation_authorized":False,"max_calls":100,"max_tokens":256},f,indent=2)
     elif args.cmd=="chat":

@@ -11,7 +11,7 @@ def pack(q):
 
 def unpack(data,n):
     data=np.asarray(data)
-    if data.dtype!=np.uint8 or data.ndim!=1 or len(data)!=(n+4)//5 or np.any(data>242):
+    if type(n) is not int or n<0 or data.dtype!=np.uint8 or data.ndim!=1 or len(data)!=(n+4)//5 or np.any(data>242):
         raise ValueError("Invalid packed trits")
     x=((data[:,None].astype(np.int16)//np.array([1,3,9,27,81]))%3-1).reshape(-1)
     if np.any(x[n:]!=0):

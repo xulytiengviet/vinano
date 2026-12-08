@@ -8,3 +8,6 @@ teacher.json
 *.vnn
 *.report.json
 teacher-data.jsonl
+
+*.lock
+.vnn-*
