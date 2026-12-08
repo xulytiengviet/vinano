@@ -74,6 +74,7 @@ Edit data paths and output directory first. Corpus JSONL uses text; SFT/RLVR use
     vinano vcor-train --root corpus-cache --fetch --out runs/full --preset nano10 --context 128 --epochs 1
     vinano mtp-heal --model runs/full/model.vnn --prompts examples/prompts.jsonl --out runs/full/draft.npz
     vinano science --root corpus-cache --fetch --model runs/full/model.vnn --split test
+    vinano science-ud --cache corpus-cache/ud --fetch --model runs/full/model.vnn
     vinano mtp-bench --model runs/full/model.vnn --draft runs/full/draft.npz --prompts examples/mtp-eval.jsonl
 
 Training uses pinned Vcorplus-20M manifest and shard hashes. Full train split only; no test examples in tokenizer/training. This is language pretraining, not an instruct model. Corpus streaming uses bounded batches; no replay in this standalone command (the staged pipeline retains replay). For short pilot set --max-steps 16 --max-shards 1. Full epoch may require substantial compute. MTP uses frozen final bundle, sampled on-policy future tokens and independent offset projections, not the exact recursive Nemotron head; verified greedy decoding is experimental and may be slower. Science is held-out same-corpus NLL, not independent external peer review. See docs/RESEARCH.md.

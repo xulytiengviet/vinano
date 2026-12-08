@@ -103,12 +103,12 @@ def speculative(model,head,ids,max_new):
             result.append(first)
             if first==EOS: break
             continue
+        proposed+=len(draft)-1
         # One target forward verifies all proposed continuations; causal mask protects prefix.
         logits=model(torch.tensor([current+draft[:-1]]))[0,len(current)-1:]
         verify_calls+=1; target_calls+=1
         truth=choose(logits).tolist()
         for i,t in enumerate(draft):
-            if i>0: proposed+=1
             actual=truth[i]; result.append(actual)
             if i>0 and actual==t: accepted+=1
             if actual==EOS or actual!=t or len(result)>=budget: break

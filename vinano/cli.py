@@ -39,8 +39,12 @@ def main():
     a=s.add_parser("mtp-heal"); a.add_argument("--model",required=True); a.add_argument("--prompts",required=True); a.add_argument("--out",required=True); a.add_argument("--steps",type=int,default=20); a.add_argument("--horizon",type=int,default=3); a.add_argument("--max-new",type=int,default=16)
     a=s.add_parser("mtp-bench"); a.add_argument("--model",required=True); a.add_argument("--draft",required=True); a.add_argument("--prompts",required=True); a.add_argument("--backend",choices=["reference","native"],default="native"); a.add_argument("--max-new",type=int,default=16)
     a=s.add_parser("science"); a.add_argument("--root",required=True); a.add_argument("--model",required=True); a.add_argument("--fetch",action="store_true"); a.add_argument("--split",choices=["test","validation"],default="test"); a.add_argument("--max-records",type=int,default=0); a.add_argument("--max-shards",type=int,default=0); a.add_argument("--threads",type=int,default=2); a.add_argument("--backend",choices=["reference","native"],default="reference")
+    a=s.add_parser("science-ud"); a.add_argument("--model",required=True); a.add_argument("--cache",required=True); a.add_argument("--fetch",action="store_true"); a.add_argument("--max-records",type=int,default=0); a.add_argument("--threads",type=int,default=2); a.add_argument("--backend",choices=["reference","native"],default="reference")
     args=p.parse_args()
-    if args.cmd=="vcor-train":
+    if args.cmd=="science-ud":
+        from .science import external_ud
+        print(json.dumps(external_ud(args.model,args.cache,args.fetch,args.max_records,args.threads,args.backend),indent=2))
+    elif args.cmd=="vcor-train":
         from .vcorpus import train
         print(json.dumps(train(args.root,args.out,preset=args.preset,context=args.context,batch_size=args.batch_size,epochs=args.epochs,max_steps=args.max_steps,max_shards=args.max_shards,vocab_rows=args.vocab_rows,device=args.device,threads=args.threads,fetch=args.fetch),indent=2))
     elif args.cmd in ("mtp-heal","mtp-bench"):

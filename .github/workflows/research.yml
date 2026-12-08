@@ -27,6 +27,10 @@ jobs:
         run: |
           vinano science --root corpus-cache --fetch --model runs/pilot/model.vnn --split test --max-records 32 --max-shards 1 > runs/pilot/science.json
           cat runs/pilot/science.json
+      - name: External UD VTB test (all 800 sentences)
+        run: |
+          vinano science-ud --cache corpus-cache/ud --fetch --model runs/pilot/model.vnn > runs/pilot/ud-test.json
+          cat runs/pilot/ud-test.json
       - name: Verified native speculative decoding
         run: |
           vinano mtp-bench --model runs/pilot/model.vnn --draft runs/pilot/draft.npz --prompts examples/mtp-eval.jsonl --max-new 8 > runs/pilot/mtp-bench.json
