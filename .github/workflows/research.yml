@@ -1,0 +1,38 @@
+name: Vcorplus actual-data pilot
+on:
+  push:
+    paths: ['vinano/vcorpus.py','vinano/mtp.py','vinano/science.py','.github/workflows/research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - name: Train actual Vcorplus sample (nano10)
+        run: vinano vcor-train --root corpus-cache --fetch --out runs/pilot --preset nano10 --context 64 --batch-size 2 --max-shards 1 --max-steps 16 --vocab-rows 2048 --threads 2
+      - name: MTP healing on separate training prompts
+        run: vinano mtp-heal --model runs/pilot/model.vnn --prompts examples/prompts.jsonl --out runs/pilot/draft.npz --steps 8 --max-new 8
+      - name: Frozen held-out corpus evaluation
+        run: |
+          vinano science --root corpus-cache --fetch --model runs/pilot/model.vnn --split test --max-records 32 --max-shards 1 > runs/pilot/science.json
+          cat runs/pilot/science.json
+      - name: Verified native speculative decoding
+        run: |
+          vinano mtp-bench --model runs/pilot/model.vnn --draft runs/pilot/draft.npz --prompts examples/mtp-eval.jsonl --max-new 8 > runs/pilot/mtp-bench.json
+          cat runs/pilot/mtp-bench.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vinano-vcorplus-pilot
+          path: runs/pilot/
+          retention-days: 14

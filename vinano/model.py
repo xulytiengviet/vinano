@@ -55,8 +55,10 @@ class Nano(nn.Module):
     def init(m):
         if isinstance(m,(nn.Linear,nn.Embedding)):
             nn.init.normal_(m.weight,std=0.02)
-    def forward(self,ids):
+    def hidden(self,ids):
         if ids.ndim!=2 or not 1<=ids.shape[1]<=self.context or ids.dtype!=torch.long:
             raise ValueError("Invalid sequence length")
         x=self.tok(ids)+self.pos(torch.arange(ids.shape[1],device=ids.device))+self.code(self.groups[ids])
-        return F.linear(self.norm(self.layers(x)),self.tok.weight)
+        return self.norm(self.layers(x))
+    def forward(self,ids):
+        return F.linear(self.hidden(ids),self.tok.weight)

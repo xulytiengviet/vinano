@@ -17,3 +17,6 @@ teacher-data.jsonl
 
 *.pt
 runs/
+
+corpus-cache/
+*.npz
