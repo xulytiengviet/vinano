@@ -9,3 +9,5 @@ ViNano token ABI: PAD/BOS/EOS/SEP=0/1/2/3, UTF-8 bytes 4..259, surfaces >=260. T
 Commands: vinano tinykk-contract; vinano tinykk-contract --text "Hòa AI tiếng Việt"; vinano tinykk-contract --model model.vnn. Last command exports per-vocabulary feature rows bound to tokenizer digest. This is a working feature interchange adapter, not a replacement of legacy ViNano hashed feature embedding. A new four-component neural ViNano model needs new model ABI, training and ablation. Keep currently running full-epoch checkpoint unchanged.
 
 TinyKk handles linguistic constraints, restoration and exact lattice search; ViNano handles generative training, VNN1 and native inference. Vcorplus version pinned in each run; independent evaluation does not transfer between checkpoints. See CI and open replication issue for actual evidence.
+
+Upstream blob equality verified for all three vendored core files at the pinned commit. Interchange is additive, and does not change the currently running full-epoch configuration or any existing model tensor shapes.

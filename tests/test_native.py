@@ -17,11 +17,11 @@ class NativeTests(unittest.TestCase):
 
     def test_kernel_random_and_row_boundaries(self):
         rng=np.random.default_rng(42)
-        for m in (1,2,7,13):
-            for k in (1,2,3,4,5,6,11,32,127):
+        for m in (1,2,7,13,32,37):
+            for k in (1,2,3,4,5,6,11,32,33,127):
                 q=rng.integers(-1,2,(m,k),dtype=np.int8)
                 scale=rng.uniform(.01,2,(m,1)).astype(np.float32)
-                a=torch.from_numpy(rng.normal(size=(2,3,k)).astype(np.float32))
+                a=torch.from_numpy(rng.normal(size=(3,3,k)).astype(np.float32))
                 layer=PackedLinear(pack(q),scale,m,k)
                 torch.testing.assert_close(layer(a),a@torch.from_numpy((q*scale).T),rtol=2e-5,atol=2e-5)
 

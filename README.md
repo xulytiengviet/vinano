@@ -61,7 +61,7 @@ Xem [CORE contract](docs/CORE.md) và [Edge acceptance](docs/EDGE.md).
     vinano benchmark --model models/smoke.vnn --prompt "Xin chào" --backend reference
     vinano estimate --preset nano50 --backend native --flash-kib 32768 --ram-kib 32768
 
-CLI chat và benchmark mặc định native; Python bundle.load mặc định reference để giữ API cũ. Không fallback âm thầm. C kernel portable C99, ABI 1, không cấp phát heap, không materialize Linear FP32, dùng LUT và cộng/trừ trên activation FP32 với tích lũy double. Không tuyên bố tăng tốc: kernel scalar có thể chậm hơn BLAS tối ưu. Không cần huấn luyện lại model VNN1 revision 1. Chưa hỗ trợ MCU full runtime, SIMD, INT8 activation, KV cache. Xem [NATIVE.md](docs/NATIVE.md).
+CLI chat và benchmark mặc định native; Python bundle.load mặc định reference để giữ API cũ. Không fallback âm thầm. C kernel portable C99, ABI 1, scalar không cấp phát heap; LUT v0.2.3 dùng scratch giới hạn tối đa 9 MiB, không materialize Linear FP32, dùng LUT và cộng/trừ trên activation FP32 với tích lũy double. Không tuyên bố tăng tốc: kernel scalar có thể chậm hơn BLAS tối ưu. Không cần huấn luyện lại model VNN1 revision 1. Chưa hỗ trợ MCU full runtime, SIMD, INT8 activation; KV cache có từ v0.2.2. Xem [NATIVE.md](docs/NATIVE.md).
 
 ## VAI-inspired staged training v0.2
 

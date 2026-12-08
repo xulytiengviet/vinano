@@ -8,5 +8,8 @@
 - Teacher: explicitly authorized endpoint; HTTPS or loopback HTTP, no redirects, secret from environment, request cap per invocation, single writer lock, provenance prevents accidental mixing teachers. Not a service hardened for untrusted endpoints; use locally and restrict outbound access.
 - Quality gates: CI/unit tests are engineering evidence only; heldout NLL is not task quality or product certification. Versioned report binds dataset and bundle hashes, configuration and seed (not guaranteed bitwise cross-platform).
 
-## v0.1.2 native backend (additive)
+## v0.1.2 native backend (additive; prior section is the historical v0.1.1 baseline)
 VNN1 revision 1 unchanged. Packed Linear C ABI v1 reads global row-major trits; Python CPU orchestration uses meta construction and assigns only non-quantized tensors plus packed buffers. Explicit native selection, no silent fallback; reference retained for conformance. See NATIVE.md.
+
+## v0.2.3 shared linguistic and native contracts
+See TINYKK.md for frozen TinyKk feature interchange (not token/weight compatibility). VNN1 revision 1 and C ABI 1 unchanged. Native LUT path may allocate bounded scratch, with scalar fallback. v0.2.2 adds KV cache and shard-boundary resume. Current acceptance evidence is version-specific; see STATUS-2026-12-08.md and Actions.
