@@ -37,6 +37,13 @@ Nếu đã cài PyTorch CUDA phù hợp thì dùng --device cuda. Không cần m
 - Teacher API chỉ học câu trả lời cuối cùng (sequence-level SFT). Không nhận logit đầy đủ, không giả mạo KL/OPD/RL. Không huấn luyện trên API có điều khoản cấm.
 - NLL holdout chia theo prompt, không phải benchmark độc lập; không có pretrained checkpoint, không tuyên bố chất lượng.
 
+## Chạy thử không cần API
+
+    vinano train --data examples/offline.jsonl --out models/smoke.vnn --preset smoke --steps 20 --context 32 --batch-size 2
+    vinano chat --model models/smoke.vnn --prompt "Xin chào" --max-new 8
+
+Đây chỉ là dữ liệu tự viết để kiểm tra pipeline; không dùng để đánh giá chất lượng. Khi cần Student thật, hãy dùng corpus/prompt đủ lớn, preset nano10/nano30/nano50 và đánh giá độc lập.
+
 ## Test
 
     python -m unittest discover -s tests -v
