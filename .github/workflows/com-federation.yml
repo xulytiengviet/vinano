@@ -1,0 +1,24 @@
+name: Cơm compatibility and distillation smoke
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  shared:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: xulytiengviet/com
+          ref: 0455422f8b331c3b203b54f96853a9e6b2dbbec6
+          path: .federation/com
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -c "from com.interop import verify_core; verify_core()"
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.federation/com
+      - run: python -m unittest discover -s tests -p test_com_bridge.py -v
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.federation/com

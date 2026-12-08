@@ -114,3 +114,6 @@ CVNSS4.0 là DNA ngôn ngữ; Base27 và Trit là nền tảng toán học; Tiny
 [Hợp đồng máy đọc v1.0.0 (immutable revision)](https://github.com/xulytiengviet/TinyKk/blob/322d3dea0b97df5a0da448cdecf4a9a5ebca7b6c/specs/unified-ecosystem.v1.json) · [Registry hiện hành](https://github.com/xulytiengviet/TinyKk/blob/main/specs/unified-ecosystem.v1.json) · [Verifier](https://github.com/xulytiengviet/TinyKk/blob/main/scripts/verify_unified_ecosystem.py).
 
 Trao đổi nguyên văn CQN/UTF-8 và feature IDs có fingerprint; token IDs, trọng số, model ABI, wire formats và native ABI vẫn độc lập. Các pin và giấy phép hiện hữu giữ nguyên. Hợp đồng kiến trúc không phải bằng chứng CI, huấn luyện, hiệu năng hay tương thích runtime hoàn chỉnh.
+
+## Cơm federation extension v1
+[Cơm](https://github.com/xulytiengviet/com) supplies the shared Vcorn/CVNSS4.0 data and feature contract. [TinyKk](https://github.com/xulytiengviet/TinyKk) is LLS teacher; ViNano owns the reference generative architecture. See [candidate distillation bridge](docs/COM-FEDERATION.md). Existing model and checkpoint ABIs are unchanged.

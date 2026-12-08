@@ -1,0 +1,8 @@
+{
+  "schema": "com.federation-lock/1",
+  "repository": "xulytiengviet/com",
+  "commit": "0455422f8b331c3b203b54f96853a9e6b2dbbec6",
+  "mapping_sha256": "db5f17e4733d1bdd7ad8fe1adb061c6fb31090cd3a101487a392e5f6fde53503",
+  "role": "reference generative student architecture",
+  "feature_abi": "tinykk.structured/2"
+}
