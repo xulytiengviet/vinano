@@ -1,0 +1,57 @@
+name: Vcorplus complete epoch
+on:
+  push:
+    paths: ['.github/workflows/full-epoch.yml']
+  workflow_dispatch:
+    inputs:
+      resume_run:
+        description: Prior run ID with checkpoint artifact (optional)
+        required: false
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: vcorplus-full-epoch
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.resume_run != ''
+        with:
+          name: vcorplus-full-progress
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+          path: runs/full
+      - name: Full epoch with resumable shard commits
+        run: vinano full-epoch --root corpus-cache --fetch --out runs/full --preset nano10 --context 128 --batch-size 32 --threads 4 --max-minutes 300
+      - name: Verify complete coverage
+        id: coverage
+        run: |
+          python -c "import json; r=json.load(open('runs/full/coverage.json')); print('Complete:',r['full_train_split_pass']); print('Words:',r['source_words'])"
+          python -c "import json,os; r=json.load(open('runs/full/coverage.json')); open(os.environ['GITHUB_OUTPUT'],'a').write('complete='+str(r['full_train_split_pass']).lower()+'\n')"
+      - name: Full external UD benchmark
+        if: steps.coverage.outputs.complete == 'true'
+        run: vinano science-ud --cache corpus-cache/ud --fetch --model runs/full/model.vnn > runs/full/ud-test.json
+      - name: Upload recoverable progress
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcorplus-full-progress
+          path: runs/full/
+          retention-days: 30
+      - name: Do not mark incomplete epoch PASS
+        if: steps.coverage.outputs.complete != 'true'
+        run: exit 1

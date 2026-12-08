@@ -1,4 +1,4 @@
-# ViNano v0.2.1 — Vietnamese Nano Distillation SDK
+# ViNano v0.2.2 — Vietnamese Nano Distillation SDK
 
 Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
 
@@ -78,6 +78,14 @@ Edit data paths and output directory first. Corpus JSONL uses text; SFT/RLVR use
     vinano mtp-bench --model runs/full/model.vnn --draft runs/full/draft.npz --prompts examples/mtp-eval.jsonl
 
 Training uses pinned Vcorplus-20M manifest and shard hashes. Full train split only; no test examples in tokenizer/training. This is language pretraining, not an instruct model. Corpus streaming uses bounded batches; no replay in this standalone command (the staged pipeline retains replay). For short pilot set --max-steps 16 --max-shards 1. Full epoch may require substantial compute. MTP uses frozen final bundle, sampled on-policy future tokens and independent offset projections, not the exact recursive Nemotron head; verified greedy decoding is experimental and may be slower. Science is held-out same-corpus NLL, not independent external peer review. See docs/RESEARCH.md.
+
+## Complete epoch and cached MTP gate (v0.2.2)
+
+    vinano full-epoch --root corpus-cache --fetch --out runs/full --preset nano10 --context 128 --batch-size 32 --threads 4
+
+Rerun the same command and output directory to resume from the last committed shard. GPU option --device cuda. Per-shard atomic model + optimizer checkpoint; partial coverage is never full epoch. Use trusted resume files. Full workflow stops at a shard boundary after budget and uploads progress; manually resume using prior run ID. No claim of full training until coverage gate passes.
+
+MTP benchmark now compares cached greedy versus cached draft decoding with warmup and alternating paired runs. A speed gate requires >=100 generated tokens, nonzero draft acceptance, median >=1.10x and all paired repeats >1x. No speed guarantee. See docs/INDEPENDENT_REVIEW.md.
 
 ## Test
 

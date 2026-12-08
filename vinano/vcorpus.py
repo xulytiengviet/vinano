@@ -55,23 +55,26 @@ def entries(root,split,fetch=False,max_shards=0):
 
 def rows(root,split,fetch=False,max_shards=0):
     for e in entries(root,split,fetch,max_shards):
-        rel=e["path"]
-        if not re.fullmatch(r"(train|validation|test)/part-\d{5}\.jsonl\.gz",rel): raise ValueError("Invalid shard path")
-        p=download(root,rel,e["sha256"],e["bytes"]) if fetch else pathlib.Path(root)/rel
-        if p.stat().st_size!=e["bytes"] or sha(p)!=e["sha256"]: raise ValueError("Corrupt shard")
-        # Verify entire uncompressed stream before exposing records.
-        h=hashlib.sha256()
-        with gzip.open(p,"rb") as file:
-            for line in file: h.update(line)
-        if h.hexdigest()!=e["jsonl_sha256"]: raise ValueError("Corrupt JSONL")
-        count=words=0
-        with gzip.open(p,"rt",encoding="utf-8") as file:
-            for line in file:
-                r=json.loads(line)
-                if r["split"]!=split or hashlib.sha256(r["text"].encode()).hexdigest()!=r["id"] or not all(r.get(k) for k in ("source","license","url","attribution","doc_id")):
-                    raise ValueError("Invalid corpus record")
-                count+=1; words+=r["words"]; yield r
-        if count!=e["rows"] or words!=e["words"]: raise ValueError("Shard count mismatch")
+        yield from shard_rows(root,e,split,fetch)
+
+def shard_rows(root,e,split,fetch=False):
+    rel=e["path"]
+    if not re.fullmatch(r"(train|validation|test)/part-\d{5}\.jsonl\.gz",rel): raise ValueError("Invalid shard path")
+    p=download(root,rel,e["sha256"],e["bytes"]) if fetch else pathlib.Path(root)/rel
+    if p.stat().st_size!=e["bytes"] or sha(p)!=e["sha256"]: raise ValueError("Corrupt shard")
+    # Verify entire uncompressed stream before exposing records.
+    h=hashlib.sha256()
+    with gzip.open(p,"rb") as file:
+        for line in file: h.update(line)
+    if h.hexdigest()!=e["jsonl_sha256"]: raise ValueError("Corrupt JSONL")
+    count=words=0
+    with gzip.open(p,"rt",encoding="utf-8") as file:
+        for line in file:
+            r=json.loads(line)
+            if r["split"]!=split or hashlib.sha256(r["text"].encode()).hexdigest()!=r["id"] or not all(r.get(k) for k in ("source","license","url","attribution","doc_id")):
+                raise ValueError("Invalid corpus record")
+            count+=1; words+=r["words"]; yield r
+    if count!=e["rows"] or words!=e["words"]: raise ValueError("Shard count mismatch")
 
 def windows(text,tok,context):
     ids=[BOS]+tok.encode(text)+[EOS]

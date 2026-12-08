@@ -2,6 +2,8 @@
 import json
 import pathlib
 import time
+import statistics
+from .decode import cached_decode,cached_greedy
 import numpy as np
 import torch
 from torch import nn
@@ -46,7 +48,7 @@ def heal(model_path,prompts,out,steps=20,horizon=3,max_new=16,seed=42):
     trained=targets=0; losses=[]
     for i in range(steps):
         ids=prefix(tok,model,prompts[i%len(prompts)])
-        out_ids=rollout(model,ids,max_new,sample=True)
+        out_ids=rollout(model,ids,max_new,sample=(i%4==3))
         with torch.no_grad():
             hidden=model.hidden(torch.tensor([ids+out_ids[:-1]]))[0]
         terms=[]
@@ -68,7 +70,7 @@ def heal(model_path,prompts,out,steps=20,horizon=3,max_new=16,seed=42):
     arrays={k:v.detach().numpy().astype("<f4") for k,v in head.state_dict().items()}
     arrays["meta"]=np.frombuffer(json.dumps(meta).encode(),np.uint8)
     with open(out,"xb") as f: np.savez(f,**arrays)
-    report={**meta,"steps_requested":steps,"steps_trained":trained,"future_targets":targets,"first_loss":losses[0],"last_loss":losses[-1],"backbone_frozen":True,"draft_sha256":sha(out)}
+    report={**meta,"steps_requested":steps,"steps_trained":trained,"future_targets":targets,"first_loss":losses[0],"last_loss":losses[-1],"backbone_frozen":True,"rollout_policy":"75% greedy / 25% sampled","draft_sha256":sha(out)}
     pathlib.Path(str(out)+".json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     return report
 
@@ -115,16 +117,32 @@ def speculative(model,head,ids,max_new):
         if result[-1]==EOS: break
     return result,{"accepted_draft":accepted,"proposed_draft":proposed,"verification_calls":verify_calls,"target_calls":target_calls}
 
-def compare(model_path,draft_path,prompts,max_new=16,backend="native"):
+def compare(model_path,draft_path,prompts,max_new=16,backend="native",repeats=5):
+    if not prompts or not 3<=repeats<=30: raise ValueError("At least 3 paired repeats required")
     model,tok=load(model_path,backend=backend); head=load_draft(draft_path,model_path,model)
-    stats=[]; greedy_time=spec_time=0.; generated=0
+    pairs=[]; stats=[]; generated=0
     for p in prompts:
         ids=prefix(tok,model,p)
-        start=time.perf_counter(); baseline=rollout(model,ids,max_new); greedy_time+=time.perf_counter()-start
-        start=time.perf_counter(); actual,s=speculative(model,head,ids,max_new); spec_time+=time.perf_counter()-start
-        if baseline!=actual: raise RuntimeError("Greedy parity failed; disable draft")
+        baseline=rollout(model,ids,max_new)
+        cached=cached_greedy(model,ids,max_new)
+        actual,s=cached_decode(model,ids,max_new,head)
+        if baseline!=cached or baseline!=actual: raise RuntimeError("Greedy parity failed; disable draft")
         generated+=len(actual); stats.append(s)
+    # Warmup above; alternate paired order across repetitions, identical prompts and tokens.
+    for r in range(repeats):
+        times={}
+        for use_head in ([False,True] if r%2==0 else [True,False]):
+            start=time.perf_counter()
+            for p in prompts:
+                cached_decode(model,prefix(tok,model,p),max_new,head if use_head else None)
+            times[use_head]=time.perf_counter()-start
+        pairs.append({"greedy_seconds":times[False],"speculative_seconds":times[True],"speedup":times[False]/times[True]})
+    speeds=[p["speedup"] for p in pairs]
+    accepted=sum(s["accepted_draft"] for s in stats); proposed=sum(s["proposed_draft"] for s in stats)
+    median=statistics.median(speeds)
     return {"backend":backend,"prompts":len(prompts),"generated_tokens":generated,"greedy_parity":True,
-            "accepted_draft":sum(s["accepted_draft"] for s in stats),"proposed_draft":sum(s["proposed_draft"] for s in stats),
-            "target_calls":sum(s["target_calls"] for s in stats),"greedy_seconds":greedy_time,"speculative_seconds":spec_time,
-            "measured_speedup":greedy_time/spec_time if spec_time else None}
+        "accepted_draft":accepted,"proposed_draft":proposed,"acceptance_rate":accepted/proposed if proposed else 0.,
+        "target_calls":sum(s["target_calls"] for s in stats),"repeats":repeats,"paired_samples":pairs,
+        "measured_speedup":median,"speed_gate_pass":bool(generated>=100 and accepted>0 and median>=1.1 and min(speeds)>1.0),
+        "gate":"at least 100 generated tokens; nonzero acceptance; paired median >=1.10x and all paired repeats >1.0x",
+        "baseline":"cached greedy, same backend and prompts","model_sha256":sha(model_path),"draft_sha256":sha(draft_path)}

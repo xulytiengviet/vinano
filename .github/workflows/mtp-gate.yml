@@ -1,0 +1,41 @@
+name: MTP cached performance gate
+on:
+  push:
+    paths: ['.github/workflows/mtp-gate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          name: vinano-vcorplus-pilot
+          run-id: 48002097442
+          github-token: ${{ github.token }}
+          path: runs/mtp
+      - name: Heal for greedy workload
+        run: vinano mtp-heal --model runs/mtp/model.vnn --prompts examples/prompts.jsonl --out runs/mtp/draft-greedy.npz --steps 128 --max-new 16
+      - name: Paired native gate
+        run: |
+          vinano mtp-bench --model runs/mtp/model.vnn --draft runs/mtp/draft-greedy.npz --prompts examples/mtp-eval-expanded.jsonl --max-new 24 > runs/mtp/paired.json
+          cat runs/mtp/paired.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mtp-performance-evidence
+          path: runs/mtp/
+      - name: Enforce real speedup
+        run: python -c "import json; assert json.load(open('runs/mtp/paired.json'))['speed_gate_pass'], 'MTP speed gate not met'"
