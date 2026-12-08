@@ -27,3 +27,7 @@ class ResearchTests(unittest.TestCase):
                 m,t=load(path,backend=backend); h=load_draft(draft,path,m)
                 ids=prefix(t,m,"xin")
                 self.assertEqual(rollout(m,ids,8),speculative(m,h,ids,8)[0])
+
+    def test_ud_parser(self):
+        from vinano.science import ud_texts
+        self.assertEqual(list(ud_texts('# sent_id = a\n# text =Tiếng Việt\n\n# sent_id = b\n# text = Có dấu\n'.encode())),['Tiếng Việt','Có dấu'])

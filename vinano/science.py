@@ -44,8 +44,8 @@ UD_URL="https://raw.githubusercontent.com/UniversalDependencies/UD_Vietnamese-VT
 
 def ud_texts(data):
     for line in data.decode("utf-8").splitlines():
-        if line.startswith("# text = "):
-            t=line[len("# text = "):]
+        if line.startswith("# text ="):
+            t=line[len("# text ="):].lstrip(" ")
             if t.strip(): yield t
 
 @torch.no_grad()
