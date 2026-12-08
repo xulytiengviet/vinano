@@ -41,8 +41,16 @@ def main():
     a=s.add_parser("science"); a.add_argument("--root",required=True); a.add_argument("--model",required=True); a.add_argument("--fetch",action="store_true"); a.add_argument("--split",choices=["test","validation"],default="test"); a.add_argument("--max-records",type=int,default=0); a.add_argument("--max-shards",type=int,default=0); a.add_argument("--threads",type=int,default=2); a.add_argument("--backend",choices=["reference","native"],default="reference")
     a=s.add_parser("science-ud"); a.add_argument("--model",required=True); a.add_argument("--cache",required=True); a.add_argument("--fetch",action="store_true"); a.add_argument("--max-records",type=int,default=0); a.add_argument("--threads",type=int,default=2); a.add_argument("--backend",choices=["reference","native"],default="reference")
     a=s.add_parser("full-epoch"); a.add_argument("--root",required=True); a.add_argument("--out",required=True); a.add_argument("--fetch",action="store_true"); a.add_argument("--preset",choices=["nano10","nano30","nano50"],default="nano10"); a.add_argument("--context",type=int,default=128); a.add_argument("--batch-size",type=int,default=32); a.add_argument("--device",default="cpu"); a.add_argument("--threads",type=int,default=4); a.add_argument("--max-minutes",type=int,default=0); a.add_argument("--max-shards-this-run",type=int,default=0)
+    a=s.add_parser("tinykk-contract"); a.add_argument("--model"); a.add_argument("--text")
     args=p.parse_args()
-    if args.cmd=="full-epoch":
+    if args.cmd=="tinykk-contract":
+        from .tinykk_bridge import verify,encode,vocab
+        tok=load(args.model)[1] if args.model else None
+        if args.text is not None:
+            verify(); result=encode(args.text,tok)
+        else: result=vocab(tok) if tok is not None else verify()
+        print(json.dumps(result,ensure_ascii=True,indent=2))
+    elif args.cmd=="full-epoch":
         from .fulltrain import full_epoch
         print(json.dumps(full_epoch(args.root,args.out,fetch=args.fetch,preset=args.preset,context=args.context,batch_size=args.batch_size,device=args.device,threads=args.threads,max_minutes=args.max_minutes,max_shards_this_run=args.max_shards_this_run),indent=2))
     elif args.cmd=="science-ud":

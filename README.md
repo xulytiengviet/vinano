@@ -1,4 +1,4 @@
-# ViNano v0.2.2 — Vietnamese Nano Distillation SDK
+# ViNano v0.2.3 — Vietnamese Nano Distillation SDK
 
 Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
 
@@ -86,6 +86,14 @@ Training uses pinned Vcorplus-20M manifest and shard hashes. Full train split on
 Rerun the same command and output directory to resume from the last committed shard. GPU option --device cuda. Per-shard atomic model + optimizer checkpoint; partial coverage is never full epoch. Use trusted resume files. Full workflow stops at a shard boundary after budget and uploads progress; manually resume using prior run ID. No claim of full training until coverage gate passes.
 
 MTP benchmark now compares cached greedy versus cached draft decoding with warmup and alternating paired runs. A speed gate requires >=100 generated tokens, nonzero draft acceptance, median >=1.10x and all paired repeats >1x. No speed guarantee. See docs/INDEPENDENT_REVIEW.md.
+
+## Shared TinyKk linguistic core
+
+    vinano tinykk-contract
+    vinano tinykk-contract --text "Hòa AI tiếng Việt"
+    vinano tinykk-contract --model runs/full/model.vnn
+
+[TinyKk website](https://xulytiengviet.github.io/TinyKk/) · [Compatibility contract](docs/TINYKK.md). Frozen TinyKk feature IDs, exact Unicode interchange and tokenizer-bound vocabulary crosswalk. Separate token/model/native ABI; existing VNN1 weights unchanged. No automatic migration to structured neural embedding.
 
 ## Test
 

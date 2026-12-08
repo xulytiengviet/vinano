@@ -1,7 +1,7 @@
 name: MTP cached performance gate
 on:
   push:
-    paths: ['.github/workflows/mtp-gate.yml']
+    paths: ['.github/workflows/mtp-gate.yml','native/trit.c','vinano/decode.py']
   workflow_dispatch:
 permissions:
   contents: read
