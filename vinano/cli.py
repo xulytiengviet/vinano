@@ -1,0 +1,56 @@
+import argparse
+import json
+import pathlib
+import torch
+from .teacher import collect
+from .train import fit
+from .bundle import load
+from .tokenizer import BOS,SEP,EOS,PAD
+
+@torch.inference_mode()
+def generate(model,tok,prompt,max_new=64):
+    ids=[BOS]+tok.encode(prompt)[-(model.context//2):]+[SEP]
+    result=[]
+    for _ in range(max_new):
+        logits=model(torch.tensor([ids[-model.context:]]))[0,-1].clone()
+        logits[[BOS,SEP,PAD]]=float("-inf")
+        n=int(logits.argmax())
+        if n==EOS: break
+        ids.append(n); result.append(n)
+    return tok.decode(result)
+
+def main():
+    p=argparse.ArgumentParser(prog="vinano")
+    s=p.add_subparsers(dest="cmd",required=True)
+    init=s.add_parser("init"); init.add_argument("--config",default="teacher.json")
+    for cmd in ("collect","distill"):
+        a=s.add_parser(cmd); a.add_argument("--config",required=True); a.add_argument("--prompts",required=True); a.add_argument("--data",required=True)
+        if cmd=="distill":
+            a.add_argument("--out",required=True)
+            training_args(a)
+    a=s.add_parser("train"); a.add_argument("--data",required=True); a.add_argument("--out",required=True); training_args(a)
+    a=s.add_parser("chat"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--max-new",type=int,default=64)
+    args=p.parse_args()
+    if args.cmd=="init":
+        with pathlib.Path(args.config).open("x",encoding="utf-8") as f:
+            json.dump({"base_url":"https://YOUR-AUTHORIZED-TEACHER/v1","model":"YOUR-MODEL","api_key_env":"VINANO_API_KEY","distillation_authorized":False,"max_calls":100,"max_tokens":256},f,indent=2)
+    elif args.cmd=="chat":
+        if not 1<=args.max_new<=2048: p.error("max-new must be 1..2048")
+        model,tok=load(args.model); print(generate(model,tok,args.prompt,args.max_new))
+    else:
+        if args.cmd in ("collect","distill"):
+            config=json.loads(pathlib.Path(args.config).read_text(encoding="utf-8"))
+            print("Teacher requests:",collect(config,args.prompts,args.data))
+        if args.cmd in ("train","distill"):
+            print(json.dumps(fit(args.data,args.out,args.preset,args.steps,args.context,args.batch_size,args.device,args.seed),indent=2))
+
+def training_args(a):
+    a.add_argument("--preset",choices=["nano10","nano30","nano50","smoke"],default="nano10")
+    a.add_argument("--steps",type=int,default=1000)
+    a.add_argument("--context",type=int,default=256)
+    a.add_argument("--batch-size",type=int,default=4)
+    a.add_argument("--device",default="cpu")
+    a.add_argument("--seed",type=int,default=42)
+
+if __name__=="__main__":
+    main()

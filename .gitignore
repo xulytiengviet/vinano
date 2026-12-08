@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.env
+teacher.json
+*.vnn
+*.report.json
+teacher-data.jsonl

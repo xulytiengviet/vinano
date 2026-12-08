@@ -1,3 +1,48 @@
-# ViNano
+# ViNano v0.1 — Vietnamese Nano Distillation SDK
 
-SDK huấn luyện mô hình tiếng Việt nhỏ từ dữ liệu hợp lệ và Teacher API được phép; suy luận offline. Phiên bản phát triển v0.1.
+Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
+
+## Cài đặt (Windows / Linux / macOS)
+
+Yêu cầu Python 3.10–3.12, Node.js 18+ để xây tokenizer, PyTorch (CPU hoặc CUDA). Cài từ mã nguồn:
+
+    git clone https://github.com/xulytiengviet/vinano
+    cd vinano
+    python -m venv .venv
+
+Windows PowerShell: chạy .\.venv\Scripts\Activate.ps1. Linux/macOS: source .venv/bin/activate.
+
+    python -m pip install .
+    vinano init
+
+Sửa teacher.json: base_url (đến trước /chat/completions, ví dụ endpoint OpenAI-compatible do bạn vận hành), model, max_calls, max_tokens. Chỉ đặt distillation_authorized=true nếu giấy phép/điều khoản cho phép dùng đầu ra huấn luyện Student. Không đưa khóa vào JSON. PowerShell: $env:VINANO_API_KEY="YOUR_KEY"; bash: export VINANO_API_KEY="YOUR_KEY".
+
+    vinano distill --config teacher.json --prompts examples/prompts.jsonl --data teacher-data.jsonl --out models/vi.vnn --preset nano10 --steps 1000
+
+Lệnh này thu thập dữ liệu có giới hạn, tái sử dụng các prompt đã thu thập, huấn luyện response-only, đo NLL holdout, xuất trọng số tam phân đóng gói và báo cáo. Có thể thay prompts bằng tập chuyên ngành. Dữ liệu JSONL nội bộ có hai trường prompt, answer; không cần API:
+
+    vinano train --data teacher-data.jsonl --out models/vi.vnn --preset nano30 --steps 1000 --device cpu
+
+Nếu đã cài PyTorch CUDA phù hợp thì dùng --device cuda. Không cần mạng hoặc Node.js để suy luận sau khi đã cài SDK:
+
+    vinano chat --model models/vi.vnn --prompt "Giải thích cảm biến là gì."
+
+## Kiến trúc
+
+- Student causal Transformer với tied embedding, 3 cấu hình nano10/nano30/nano50 (số tham số thực phụ thuộc vocabulary/context). smoke chỉ cho CI.
+- Tokenizer tối đa 4096 token, giữ nguyên Unicode gốc qua byte fallback, phân biệt các surface collision; CVNSS4.0 + Base27 rolling group cung cấp shared embedding feature, không đánh đồng mã CVNSS với từ gốc.
+- CVNSS converter được tái sử dụng nguyên blob 1d9d336bf19d8aa59807761cf02f99f35718748e từ xulytiengviet/B27; người dùng cung cấp bản trùng blob. 
+- QAT absmean per-row, STE; 5 balanced trits/byte (1.6 bit/trọng số linear) + FP32 scale. Embedding, norm, position lưu FP32.
+- VNN1 NPZ không pickle; chỉ nạp model đáng tin cậy. Runtime giải nén thành FP32 trên CPU; chưa có native packed matmul, không tương thích định dạng GGUF/BitNet.
+- Teacher API chỉ học câu trả lời cuối cùng (sequence-level SFT). Không nhận logit đầy đủ, không giả mạo KL/OPD/RL. Không huấn luyện trên API có điều khoản cấm.
+- NLL holdout chia theo prompt, không phải benchmark độc lập; không có pretrained checkpoint, không tuyên bố chất lượng.
+
+## Test
+
+    python -m unittest discover -s tests -v
+
+## Hệ sinh thái / định hướng
+
+[Student](https://github.com/xulytiengviet/Student), [Tokenizer](https://github.com/xulytiengviet/Tokenizer), [trit-engine](https://github.com/xulytiengviet/trit-engine), [Vcorplus](https://github.com/xulytiengviet/Vcorplus), [B27](https://github.com/xulytiengviet/B27). Hiện tích hợp mã converter B27; các dự án khác là điểm kết nối tương lai, chưa liên kết runtime. Cần kiểm tra giấy phép dữ liệu và mã bên thứ ba trước phân phối.
+
+Giai đoạn tiếp theo: corpus pretraining, checkpoint/resume, independent evaluation, on-policy preference feedback, cross-tokenizer alignment, native packed kernels, model cards.
