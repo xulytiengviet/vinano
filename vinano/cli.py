@@ -34,8 +34,14 @@ def main():
     a=s.add_parser("chat"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--max-new",type=int,default=64); a.add_argument("--backend",choices=["reference","native"],default="native")
     a=s.add_parser("estimate"); a.add_argument("--preset",choices=["nano10","nano30","nano50","smoke"],default="nano10"); a.add_argument("--vocab",type=int,default=4096); a.add_argument("--context",type=int,default=256); a.add_argument("--flash-kib",type=int); a.add_argument("--ram-kib",type=int); a.add_argument("--backend",choices=["reference","native"],default="reference")
     a=s.add_parser("benchmark"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--repeats",type=int,default=5); a.add_argument("--max-new",type=int,default=16); a.add_argument("--threads",type=int,default=1); a.add_argument("--backend",choices=["reference","native"],default="native")
+    a=s.add_parser("pipeline"); a.add_argument("--config",required=True)
     args=p.parse_args()
-    if args.cmd=="estimate":
+    if args.cmd=="pipeline":
+        from .pipeline import run
+        report=run(json.loads(pathlib.Path(args.config).read_text(encoding="utf-8")))
+        print(json.dumps(report,indent=2))
+        if report["release_status"]=="rejected": raise SystemExit(2)
+    elif args.cmd=="estimate":
         print(json.dumps(estimate(args.preset,args.vocab,args.context,args.flash_kib,args.ram_kib,args.backend),indent=2))
     elif args.cmd=="benchmark":
         print(json.dumps(benchmark(args.model,args.prompt,args.repeats,args.max_new,args.threads,generate,args.backend),indent=2))

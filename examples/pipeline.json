@@ -1,0 +1,26 @@
+{
+  "vi": "data/vi.jsonl",
+  "replay": "data/replay.jsonl",
+  "sft": "data/sft.jsonl",
+  "long": "data/long.jsonl",
+  "eval_vi": "data/eval_vi.jsonl",
+  "eval_replay": "data/eval_replay.jsonl",
+  "eval_tasks": "data/eval_tasks.jsonl",
+  "rlvr": "data/rlvr.jsonl",
+  "out_dir": "runs/vinano-v02",
+  "preset": "nano10",
+  "short_context": 128,
+  "context": 512,
+  "batch_size": 4,
+  "vi_weight": 0.6,
+  "sft_replay_weight": 0.85,
+  "steps": {
+    "pretrain": 1000,
+    "sft_short": 500,
+    "sft_long": 500,
+    "rlvr": 100,
+    "opd": 0
+  },
+  "group": 4,
+  "rollout_tokens": 32
+}

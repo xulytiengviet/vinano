@@ -1,4 +1,4 @@
-# ViNano v0.1.2 — Vietnamese Nano Distillation SDK
+# ViNano v0.2.0 — Vietnamese Nano Distillation SDK
 
 Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
 
@@ -62,6 +62,12 @@ Xem [CORE contract](docs/CORE.md) và [Edge acceptance](docs/EDGE.md).
     vinano estimate --preset nano50 --backend native --flash-kib 32768 --ram-kib 32768
 
 CLI chat và benchmark mặc định native; Python bundle.load mặc định reference để giữ API cũ. Không fallback âm thầm. C kernel portable C99, ABI 1, không cấp phát heap, không materialize Linear FP32, dùng LUT và cộng/trừ trên activation FP32 với tích lũy double. Không tuyên bố tăng tốc: kernel scalar có thể chậm hơn BLAS tối ưu. Không cần huấn luyện lại model VNN1 revision 1. Chưa hỗ trợ MCU full runtime, SIMD, INT8 activation, KV cache. Xem [NATIVE.md](docs/NATIVE.md).
+
+## VAI-inspired staged training v0.2
+
+    vinano pipeline --config examples/pipeline.json
+
+Edit data paths and output directory first. Corpus JSONL uses text; SFT/RLVR uses prompt/answer. Each stage saves master weights, reports Vietnamese/replay/task NLL, and exports a native-compatible candidate. See [VAI adaptation contract](docs/VAI_ADAPTATION.md). Text-only Teacher API answers can populate SFT, not true token-level OPD. Optional OPD requires same-tokenizer authorized local teacher. MTP is not implemented. Use existing distill command for simple sequence-only training.
 
 ## Test
 

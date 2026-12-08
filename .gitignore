@@ -14,3 +14,6 @@ teacher-data.jsonl
 
 *.pyd
 *.so
+
+*.pt
+runs/
