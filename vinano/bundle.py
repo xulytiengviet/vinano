@@ -21,6 +21,7 @@ def digest(array):
 def export(model,tok,path):
     path=pathlib.Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
+    if getattr(model,"backend","reference")=="native": raise ValueError("Native inference model cannot be exported")
     if any(not m.quant for m in model.modules() if isinstance(m,BitLinear)):
         raise ValueError("Export requires master training weights; loaded bundles cannot be requantized")
     if len(tok)!=model.tok.num_embeddings or tok.groups!=model.groups.tolist():
@@ -74,14 +75,22 @@ def preflight(path):
                 if math.prod(shape)*dt.itemsize!=i.file_size-file.tell():
                     raise ValueError("Tensor header size mismatch")
 
-def load(path,allow_legacy=False):
+def load(path,allow_legacy=False,backend="reference"):
+    if backend not in ("reference","native"): raise ValueError("Unknown backend")
+    if backend=="native":
+        from .native import PackedLinear, require_native
+        require_native()
     preflight(path)
     with np.load(path,allow_pickle=False,max_header_size=10000) as z:
         meta=json.loads(z["meta"].tobytes().decode("utf-8"))
         if meta["format"]!="VNN1" or (meta.get("revision")!=1 and not (allow_legacy and "revision" not in meta)):
             raise ValueError("Unsupported VNN1 revision; legacy requires explicit opt-in")
         tok=Tokenizer(**meta["tokenizer"])
-        model=Nano(tok,meta["preset"],meta["context"])
+        if backend=="native":
+            with torch.device("meta"):
+                model=Nano(tok,meta["preset"],meta["context"])
+        else:
+            model=Nano(tok,meta["preset"],meta["context"])
         quant={n+".weight" for n,m in model.named_modules() if isinstance(m,BitLinear)}
         if set(meta["quant"])!=quant: raise ValueError("Quantization metadata mismatch")
         expected={k for name in model.state_dict() for k in ([name+".trit",name+".scale"] if name in quant else [name])}
@@ -95,18 +104,27 @@ def load(path,allow_legacy=False):
                 raise ValueError("Tensor checksum mismatch: "+k)
             return a
         state={}
-        for name,w in model.state_dict().items():
+        specs=list(model.state_dict().items())
+        for name,w in specs:
             if name in quant:
                 scale=get(name+".scale")
                 if scale.shape!=(w.shape[0],1) or scale.dtype!=np.float32 or not np.isfinite(scale).all() or np.any(scale<=0):
                     raise ValueError("Invalid scale")
-                arr=unpack(get(name+".trit"),w.numel()).reshape(tuple(w.shape)).astype(np.float32)*scale
+                packed=get(name+".trit")
+                if backend=="native":
+                    module_path=name.rsplit(".",1)[0]
+                    parent,attr=module_path.rsplit(".",1)
+                    setattr(model.get_submodule(parent),attr,PackedLinear(packed,scale,*w.shape))
+                    continue
+                arr=unpack(packed,w.numel()).reshape(tuple(w.shape)).astype(np.float32)*scale
             else:
                 arr=get(name)
             if arr.shape!=tuple(w.shape) or arr.dtype!=np.float32 or not np.isfinite(arr).all():
                 raise ValueError("Invalid weight")
             state[name]=torch.from_numpy(arr.copy())
-        model.load_state_dict(state,strict=True)
+        model.load_state_dict(state,strict=True,assign=(backend=="native"))
+        if backend=="native": model.groups=torch.tensor(tok.groups,dtype=torch.long)
+    model.backend=backend
     for m in model.modules():
         if isinstance(m,BitLinear): m.quant=False
     return model.eval(),tok

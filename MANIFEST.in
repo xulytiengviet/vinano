@@ -1,0 +1,1 @@
+include native/trit.h native/trit.c native/python.c

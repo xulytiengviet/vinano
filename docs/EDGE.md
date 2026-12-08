@@ -10,3 +10,6 @@ Five-layer co-design: input/preprocessing; model/QAT; execution runtime; flash/S
 | Wearable voice commands | >=95% command accuracy, <=100 ms after command, <=5% battery/day | requires audio frontend, separate compact model, device tests |
 
 These are targets from the supplied design brief, not verified published benchmark results or universal thresholds. A 40–50M model alone requires at least 8–10 MB at five trits per byte before scales/other tensors; 1 MB SRAM does not imply it can run. Flash capacity and bandwidth, activations, runtime, battery and latency all matter. Use vinano estimate to reject incompatible budgets; a positive budget check does NOT certify feasibility. Do not label CPU measurements MLPerf Tiny compliant. Record task dataset/split, device/clock, firmware/runtime versions, actual flash/peak SRAM/PSRAM, p50/p95 latency, energy per inference, error rate, temperature and update rollback before release. Signed OTA, native packed matmul and independent validation are future gates.
+
+## v0.1.2 update
+Portable C packed Linear operator and CPU PyTorch integration now implemented. This is not an MCU inference engine. Native estimate reports persistent weight payload lower bound; memory for activations, allocator, transient loading, runtime and firmware is excluded.

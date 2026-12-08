@@ -11,3 +11,6 @@ teacher-data.jsonl
 
 *.lock
 .vnn-*
+
+*.pyd
+*.so

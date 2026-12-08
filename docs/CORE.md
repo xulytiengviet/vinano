@@ -7,3 +7,6 @@
 - Offline reference CPU: no API, no Node needed after bundle exists. No native packed compute, no KV cache, no MCU certification. Generation stops at context budget.
 - Teacher: explicitly authorized endpoint; HTTPS or loopback HTTP, no redirects, secret from environment, request cap per invocation, single writer lock, provenance prevents accidental mixing teachers. Not a service hardened for untrusted endpoints; use locally and restrict outbound access.
 - Quality gates: CI/unit tests are engineering evidence only; heldout NLL is not task quality or product certification. Versioned report binds dataset and bundle hashes, configuration and seed (not guaranteed bitwise cross-platform).
+
+## v0.1.2 native backend (additive)
+VNN1 revision 1 unchanged. Packed Linear C ABI v1 reads global row-major trits; Python CPU orchestration uses meta construction and assigns only non-quantized tensors plus packed buffers. Explicit native selection, no silent fallback; reference retained for conformance. See NATIVE.md.

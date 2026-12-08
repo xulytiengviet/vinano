@@ -31,20 +31,20 @@ def main():
             a.add_argument("--out",required=True)
             training_args(a)
     a=s.add_parser("train"); a.add_argument("--data",required=True); a.add_argument("--out",required=True); training_args(a)
-    a=s.add_parser("chat"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--max-new",type=int,default=64)
-    a=s.add_parser("estimate"); a.add_argument("--preset",choices=["nano10","nano30","nano50","smoke"],default="nano10"); a.add_argument("--vocab",type=int,default=4096); a.add_argument("--context",type=int,default=256); a.add_argument("--flash-kib",type=int); a.add_argument("--ram-kib",type=int)
-    a=s.add_parser("benchmark"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--repeats",type=int,default=5); a.add_argument("--max-new",type=int,default=16); a.add_argument("--threads",type=int,default=1)
+    a=s.add_parser("chat"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--max-new",type=int,default=64); a.add_argument("--backend",choices=["reference","native"],default="native")
+    a=s.add_parser("estimate"); a.add_argument("--preset",choices=["nano10","nano30","nano50","smoke"],default="nano10"); a.add_argument("--vocab",type=int,default=4096); a.add_argument("--context",type=int,default=256); a.add_argument("--flash-kib",type=int); a.add_argument("--ram-kib",type=int); a.add_argument("--backend",choices=["reference","native"],default="reference")
+    a=s.add_parser("benchmark"); a.add_argument("--model",required=True); a.add_argument("--prompt",required=True); a.add_argument("--repeats",type=int,default=5); a.add_argument("--max-new",type=int,default=16); a.add_argument("--threads",type=int,default=1); a.add_argument("--backend",choices=["reference","native"],default="native")
     args=p.parse_args()
     if args.cmd=="estimate":
-        print(json.dumps(estimate(args.preset,args.vocab,args.context,args.flash_kib,args.ram_kib),indent=2))
+        print(json.dumps(estimate(args.preset,args.vocab,args.context,args.flash_kib,args.ram_kib,args.backend),indent=2))
     elif args.cmd=="benchmark":
-        print(json.dumps(benchmark(args.model,args.prompt,args.repeats,args.max_new,args.threads,generate),indent=2))
+        print(json.dumps(benchmark(args.model,args.prompt,args.repeats,args.max_new,args.threads,generate,args.backend),indent=2))
     elif args.cmd=="init":
         with pathlib.Path(args.config).open("x",encoding="utf-8") as f:
             json.dump({"base_url":"https://YOUR-AUTHORIZED-TEACHER/v1","model":"YOUR-MODEL","api_key_env":"VINANO_API_KEY","distillation_authorized":False,"max_calls":100,"max_tokens":256},f,indent=2)
     elif args.cmd=="chat":
         if not 1<=args.max_new<=2048: p.error("max-new must be 1..2048")
-        model,tok=load(args.model); print(generate(model,tok,args.prompt,args.max_new))
+        model,tok=load(args.model,backend=args.backend); print(generate(model,tok,args.prompt,args.max_new))
     else:
         if args.cmd in ("collect","distill"):
             config=json.loads(pathlib.Path(args.config).read_text(encoding="utf-8"))

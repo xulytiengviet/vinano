@@ -16,6 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install .
+      - run: pip install -e .
+      - run: python -c "from vinano import _trit_native; assert _trit_native.ABI_VERSION == 1"
       - run: node -e "const c=require('./vinano/cvnss.cjs'); if(!c.selfTest().ok) process.exit(1)"
       - run: python -m unittest discover -s tests -v
+  native-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cc -std=c99 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer native/trit.c native/test_trit.c -o /tmp/vn-test
+      - run: /tmp/vn-test

@@ -1,10 +1,10 @@
-# ViNano v0.1.1 — Vietnamese Nano Distillation SDK
+# ViNano v0.1.2 — Vietnamese Nano Distillation SDK
 
 Framework thực nghiệm tạo Student tiếng Việt 10–50M tham số, từ dữ liệu do người dùng sở hữu hoặc Teacher API cho phép chưng cất. Không yêu cầu tải checkpoint Teacher. Không bảo đảm năng lực LLM tổng quát; tập ví dụ chỉ kiểm tra đường ống.
 
 ## Cài đặt (Windows / Linux / macOS)
 
-Yêu cầu Python 3.10–3.12, Node.js 18+ để xây tokenizer, PyTorch (CPU hoặc CUDA). Cài từ mã nguồn:
+Yêu cầu Python 3.10–3.12, Node.js 18+ để xây tokenizer, PyTorch (CPU hoặc CUDA), trình biên dịch C (Windows MSVC Build Tools, Linux GCC/Clang, macOS Xcode CLI tools). Cài từ mã nguồn:
 
     git clone https://github.com/xulytiengviet/vinano
     cd vinano
@@ -33,7 +33,7 @@ Nếu đã cài PyTorch CUDA phù hợp thì dùng --device cuda. Không cần m
 - Tokenizer tối đa 4096 token, giữ nguyên Unicode gốc qua byte fallback, phân biệt các surface collision; CVNSS4.0 + Base27 rolling group cung cấp shared embedding feature, không đánh đồng mã CVNSS với từ gốc.
 - CVNSS converter được tái sử dụng nguyên blob 1d9d336bf19d8aa59807761cf02f99f35718748e từ xulytiengviet/B27; người dùng cung cấp bản trùng blob. 
 - QAT absmean per-row, STE; 5 balanced trits/byte (1.6 bit/trọng số linear) + FP32 scale. Embedding, norm, position lưu FP32.
-- VNN1 revision 1 NPZ không pickle, giới hạn archive và xác minh SHA-256 từng tensor (không phải chữ ký số); chỉ nạp model đáng tin cậy. Runtime giải nén thành FP32 trên CPU; chưa có native packed matmul, không tương thích định dạng GGUF/BitNet.
+- VNN1 revision 1 NPZ không pickle, giới hạn archive và xác minh SHA-256 từng tensor (không phải chữ ký số); chỉ nạp model đáng tin cậy. Native CPU packed MatMul đọc trực tiếp trit, không giải nén toàn bộ Linear weights. Reference FP32 vẫn có để đối chiếu. Attention, embedding, norm và activation vẫn dùng PyTorch FP32; không tương thích GGUF/BitNet.
 - Teacher API chỉ học câu trả lời cuối cùng (sequence-level SFT). Không nhận logit đầy đủ, không giả mạo KL/OPD/RL. Không huấn luyện trên API có điều khoản cấm.
 - NLL holdout chia theo prompt, không phải benchmark độc lập; không có pretrained checkpoint, không tuyên bố chất lượng.
 
@@ -53,6 +53,16 @@ estimate chỉ là cận dưới; không chứng nhận phần cứng. benchmark
 
 Xem [CORE contract](docs/CORE.md) và [Edge acceptance](docs/EDGE.md).
 
+## Native runtime (v0.1.2)
+
+    python -m pip install -e .
+    vinano chat --model models/smoke.vnn --prompt "Xin chào" --backend native
+    vinano benchmark --model models/smoke.vnn --prompt "Xin chào" --backend native
+    vinano benchmark --model models/smoke.vnn --prompt "Xin chào" --backend reference
+    vinano estimate --preset nano50 --backend native --flash-kib 32768 --ram-kib 32768
+
+CLI chat và benchmark mặc định native; Python bundle.load mặc định reference để giữ API cũ. Không fallback âm thầm. C kernel portable C99, ABI 1, không cấp phát heap, không materialize Linear FP32, dùng LUT và cộng/trừ trên activation FP32 với tích lũy double. Không tuyên bố tăng tốc: kernel scalar có thể chậm hơn BLAS tối ưu. Không cần huấn luyện lại model VNN1 revision 1. Chưa hỗ trợ MCU full runtime, SIMD, INT8 activation, KV cache. Xem [NATIVE.md](docs/NATIVE.md).
+
 ## Test
 
     python -m unittest discover -s tests -v
@@ -61,4 +71,4 @@ Xem [CORE contract](docs/CORE.md) và [Edge acceptance](docs/EDGE.md).
 
 [Student](https://github.com/xulytiengviet/Student), [Tokenizer](https://github.com/xulytiengviet/Tokenizer), [trit-engine](https://github.com/xulytiengviet/trit-engine), [Vcorplus](https://github.com/xulytiengviet/Vcorplus), [B27](https://github.com/xulytiengviet/B27). Hiện tích hợp mã converter B27; các dự án khác là điểm kết nối tương lai, chưa liên kết runtime. Cần kiểm tra giấy phép dữ liệu và mã bên thứ ba trước phân phối.
 
-Giai đoạn tiếp theo: corpus pretraining, checkpoint/resume, independent evaluation, on-policy preference feedback, cross-tokenizer alignment, native packed kernels, model cards.
+Giai đoạn tiếp theo: corpus pretraining, checkpoint/resume, independent evaluation, on-policy preference feedback, cross-tokenizer alignment, SIMD/native full runtime, model cards.
